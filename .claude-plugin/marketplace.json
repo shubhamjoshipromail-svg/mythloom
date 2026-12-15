@@ -1,0 +1,7 @@
+{
+  "name": "mythloom",
+  "owner": { "name": "Mythloom contributors" },
+  "plugins": [
+    { "name": "mythloom", "source": "./", "description": "Play Mythloom, an RPG that Claude writes while you play, on your own Claude plan." }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "mythloom",
+  "displayName": "Mythloom",
+  "version": "0.1.0",
+  "description": "A turn-based pixel RPG that Claude writes while you play: type a theme and a goal, get a world, its enemies, its music and its ending. Runs on your own Claude plan.",
+  "license": "MIT",
+  "keywords": [
+    "game",
+    "rpg",
+    "roguelike"
+  ],
+  "repository": "https://github.com/shubhamjoshipromail-svg/mythloom",
+  "homepage": "https://github.com/shubhamjoshipromail-svg/mythloom"
+}

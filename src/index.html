@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mythloom</title>
+<meta name="claude:search" content="Mythloom is a turn-based, top-down pixel RPG in which Claude writes the world as you play. You type a theme and a goal, pick a difficulty, and explore generated regions with enemies, characters to talk to, items, and choices that carry forward. Roguelike, AI dungeon master, generative adventure game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="hud-tl" class="panel">
+    <div class="row"><b id="h-name"></b><span id="h-level" class="dim"></span></div>
+    <div class="bar hp"><i id="h-hp"></i><span id="h-hptext"></span></div>
+    <div class="bar xp"><i id="h-xp"></i></div>
+    <div class="row small"><span id="h-spark" title="Spark: spend one to improvise an action (Q)"></span><span id="h-gold"></span><span id="h-status"></span></div>
+  </div>
+  <div id="hud-tr" class="panel">
+    <div id="h-region"></div>
+    <div id="h-objective"></div>
+    <div id="h-law" hidden><b id="h-lawname"></b><span id="h-lawstate"></span></div>
+    <canvas id="minimap" width="112" height="80"></canvas>
+    <div class="row gap"><button id="b-bag" class="mini" title="Pack and character (I)">Pack</button><button id="b-journal" class="mini" title="Journal: story so far, bestiary, director log (J)">Journal</button><button id="b-sound" class="mini" title="Sound on/off">Sound</button></div>
+  </div>
+  <div id="log"></div>
+  <div id="bar"></div>
+  <div id="hint"></div>
+</div>
+<div id="tip" hidden></div>
+<div id="banner" hidden></div>
+<div id="screen"></div>
+<div id="modal" hidden><div id="modal-box"></div></div>
+<script>/*JS*/</script>
+</body>
+</html>

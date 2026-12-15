@@ -1,0 +1,44 @@
+{
+  "name": "mythloom",
+  "version": "0.1.0",
+  "description": "A turn-based RPG where Claude directs the world live: you give a theme and a goal, the engine keeps it fair.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node server/dev.mjs",
+    "build": "node build.mjs",
+    "test": "node --test",
+    "play": "node bin/mythloom.mjs",
+    "bench": "node tools/bench-models.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "bin": {
+    "mythloom": "bin/mythloom.mjs"
+  },
+  "files": [
+    "bin",
+    "server",
+    "dist/index.html",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "game",
+    "rpg",
+    "roguelike",
+    "claude",
+    "llm",
+    "procedural-generation",
+    "ai-game"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamjoshipromail-svg/mythloom.git"
+  },
+  "homepage": "https://github.com/shubhamjoshipromail-svg/mythloom"
+}

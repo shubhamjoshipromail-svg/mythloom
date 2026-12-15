@@ -1,0 +1,31 @@
+// Manual check against a real model (not part of `npm test`): node tests/live.mjs "theme" "goal"
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { Director, spriteWants } from '../src/director/director.js';
+import { complete } from '../server/claude-cli.mjs';
+import { Game, newHero } from '../src/engine/game.js';
+
+const [theme = 'a drowned clockwork city where the tide keeps time', goal = 'find my sister who vanished into the tide vaults'] = process.argv.slice(2);
+const d = new Director({ name: 'cli', complete });
+d.onCall((c) => console.log(`  [${c.kind}] ${c.ok ? 'ok' : 'FAIL ' + c.error} ${c.ms}ms in~${c.tin} out~${c.tout}`));
+const ctx = { theme, goal, length: 3, diffKey: 'adventure', seed: process.env.SEED || 'live1' };
+const { bible, source } = await d.world(ctx);
+console.log('WORLD', source, bible.title, '|', bible.premise, '\n hero', bible.hero, '\n nemesis', bible.nemesis, '\n acts', bible.acts.map((a) => `${a.name} [${a.kind}]`).join(' > '), '\n kit', bible.kit.weapon.name, '/', bible.kit.ability.name, JSON.stringify(bible.kit.ability.effects), '/', bible.kit.consumable.name);
+const hero = newHero(bible);
+const run = { bible, length: 3, diffKey: 'adventure', seed: 'live1', ledger: [], heroSummary: { level: 1, weapon: hero.weapon.name, abilities: hero.abilities.map((a) => a.name), ally: null } };
+const [{ pack, source: s2, error }, ] = await Promise.all([d.region(run, 1)]);
+console.log('REGION', s2, error || '', pack.name, '|', pack.intro);
+for (const e of pack.enemies) console.log('  enemy', e.name, e.role, e.element, 'weak', e.weak, e.abilities.map((a) => `${a.name}(${a.shape}:${a.effects.map((x) => x.kind + x.power + (x.status || x.terrain || '')).join('+')} cd${a.cooldown})`).join(', '), e.trait ? 'trait:' + e.trait.trigger : '');
+console.log('  boss', pack.boss.name, pack.boss.title, pack.boss.role, pack.boss.abilities.map((a) => a.name + ':' + a.shape).join(', '), '|', pack.boss.taunt);
+console.log('  items', pack.items.map((i) => `${i.name}[${i.type}${i.passive ? ':' + i.passive : ''}${i.reach ? ':' + i.reach : ''}]`).join(', '));
+console.log('  boons', pack.boons.map((b) => `${b.name}(${b.shape})`).join(', '));
+console.log('  npcs', pack.npcs.map((n) => `${n.name} (${n.role}) wants ${n.wants} | knows ${n.knows.join(' / ')}`).join('\n       '));
+console.log('  objective', pack.objective, '\n  twist', pack.twist, '\n  decision', pack.decision.prompt, pack.decision.options.map((o) => `\n     - ${o.label} [${o.reward}] ${o.text} => ${o.next}`).join(''));
+const wants = spriteWants(bible, pack, 'r1', true);
+const sprites = await d.sprites(bible, wants);
+console.log('SPRITES', Object.keys(sprites).length, '/', wants.length);
+for (const k of Object.keys(sprites).slice(0, 4)) console.log('@' + k + '\n' + sprites[k].join('\n'));
+const g = new Game({ pack, tier: 1, final: false, diffKey: 'adventure', seed: 7, hero });
+console.log('GAME built: foes', g.actors.filter((a) => a.side === 'foe').length, 'props', g.props.map((p) => p.type).join(','));
+mkdirSync(new URL('./fixtures/', import.meta.url), { recursive: true });
+writeFileSync(new URL('./fixtures/live.json', import.meta.url), JSON.stringify({ ctx, bible, pack, sprites }, null, 1));
+console.log('TOTALS', d.totals());
