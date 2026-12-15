@@ -2,8 +2,14 @@
 // for the smallest output that carries the idea: Claude names and shapes things, the engine does the maths.
 import { ROLE_KEYS, CHARM_PASSIVES, MAP_KINDS, MAP_GLOSS, VOICE_KEYS, VOICE_GLOSS, MOOD_KEYS, SCALE_KEYS } from '../engine/constants.js';
 
-const KINDS = MAP_KINDS.map((k) => `${k} (${MAP_GLOSS[k]})`).join('; ');
-const LAW_NOTES = `tide (liquid near land drains and floods on a cycle; whoever stands in the shallows when it returns is swept away; needs liquid) | dark (everyone sees only a few steps; striking the unaware hits double) | barrage (marked ground is struck two turns later, hurting anyone on it: falling rock, lightning, shelling) | creep (the hazard tiles slowly spread) | thicket (growth hides whoever stands in it and grows back; needs growth) | gale (a regular gust throws everything two steps downwind unless a wall is at its back; into liquid is fatal for enemies) | none`;
+const LAW_TEXT = {
+  tide: 'liquid near land drains and floods on a cycle; whoever stands in the shallows when it returns is swept away (the engine adds the liquid)',
+  dark: 'everyone sees only a few steps; striking the unaware hits double',
+  barrage: 'marked ground is struck two turns later, hurting anyone on it: falling rock, lightning, shelling',
+  creep: 'the hazard tiles slowly spread',
+  thicket: 'growth hides whoever stands in it and grows back (the engine adds the growth)',
+  gale: 'a regular gust throws everything two steps downwind unless a wall is at its back; into liquid is fatal for enemies',
+};
 
 const VOCAB = `VOCABULARY (use only these words for mechanics; never give numbers for damage, health, price or cooldowns: the engine sets those from "power" 1-3)
 ABILITY = {"name","desc"(<=12 words),"element":phys|fire|frost|shock|venom|arcane,"shape":self|melee|bolt|line|burst|nova,"effects":[1-3 of {"kind","power":1-3,"status"?,"terrain"?}]}
@@ -21,12 +27,22 @@ ${b.factions.length ? 'Factions: ' + b.factions.map((f) => `${f.name} (${f.creed
 
 // Without a nudge, the same theme gives much the same world every time (and on every model).
 // Three words drawn from the run's seed push each telling somewhere else.
-const SPARKS = 'salt debt lullaby rust ledger orchard static inheritance quarantine choir tax moult eclipse cartography hunger auction pilgrimage glassblowing insomnia ferry mildew oath lottery taxidermy drought echo census marrow carnival frostbite apprenticeship lighthouse forgery migration honey verdict loom ash tidewrack curfew dowry splinter almanac ransom yeast vigil scaffold tithe mirror burrow telegram famine wax jubilee undertow gallows hearth bureaucracy pollen exile clockmaker sediment rehearsal plague lantern bargain kiln trespass monsoon heirloom static-cling harvest strike archive thaw smuggler bellfounder compost amnesty relic stampede understudy'.split(' ');
-export function sparks(seed, n = 3) {
+const SPARKS = 'salt lullaby rust orchard static quarantine choir moult eclipse cartography hunger pilgrimage glassblowing insomnia ferry mildew oath taxidermy drought echo marrow carnival frostbite lighthouse migration honey loom ash tidewrack curfew splinter almanac yeast vigil scaffold mirror burrow telegram wax jubilee undertow hearth pollen exile sediment rehearsal lantern kiln trespass monsoon heirloom harvest archive thaw compost relic stampede understudy puppetry magnetism lichen vertigo embroidery sleepwalking beekeeping tinnitus origami quicksand falconry aurora barnacle ventriloquism hibernation calligraphy static avalanche midwifery sundial shipwreck perfume stilt-walking whalebone fever-dream kite semaphore grafting hourglass molasses tightrope'.split(' ');
+// seeded draw of n distinct items: the same run always gets the same hand, different runs differ
+export function deal(seed, list, n) {
   let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const out = []; while (out.length < n) { h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; const w = SPARKS[h % SPARKS.length]; if (!out.includes(w)) out.push(w); }
+  const pool = [...new Set(list)], out = [];
+  while (out.length < n && pool.length) { h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; h = (h ^ (h >>> 15)) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]); }
   return out;
 }
+export const sparks = (seed, n = 3) => deal(seed + ':sparks', SPARKS, n);
+// Left a free choice, models pick the same instrument, layouts and law nearly every time. So each
+// run is dealt a hand to choose from: still Claude's call, but from a different shelf each time.
+export const voiceHand = (seed) => deal(seed + ':voice', VOICE_KEYS, 3);
+export const layoutHand = (seed, length) => deal(seed + ':layout', MAP_KINDS, Math.max(5, length + 2));
+// Offered any choice of law, models take the same one (creep) nearly every time, so the engine
+// deals each region its law and Claude's job is to explain it in this world's terms.
+export function lawHand(seed, tier) { const order = deal(seed + ':law', Object.keys(LAW_TEXT), 6); return [order[((tier || 1) - 1) % order.length]]; }
 
 export function biblePrompt({ theme, goal, length, diffLabel, seed }) {
   return `You are the director of a turn-based, top-down tile RPG. A player typed a theme and a goal; everything else is yours to invent. Be specific and strange in the way a good author is: concrete nouns, a clear want, a real obstacle. Do not default to generic fantasy unless the theme asks for it. Honour the player's words exactly.
@@ -44,17 +60,18 @@ Return ONLY one JSON object. It must parse: every word value in double quotes ("
 "factions":[2-3 of {"name","creed":"one line"}],
 "palette":[exactly 16 "#rrggbb" for ALL pixel art in this world, in this order: 0 near-black outline, 1 dark shade, 2 mid-dark, 3 mid neutral, 4 light neutral, 5 near-white highlight, then 10 hues that define this world's look (skin/cloth/metal/foliage/blood/glow as fits), ordered dark to light within each hue pair],
 "ui":{"accent":"#rrggbb bright signature colour","bg":"#rrggbb very dark"},
-"music":{"mood":${MOOD_KEYS.join('|')},"tempo":50-140,"root":0-11,"scale":${SCALE_KEYS.join('|')},"voice":${VOICE_KEYS.join('|')},"theme":TUNE,"bossTheme":TUNE},
+"music":{"mood":${MOOD_KEYS.join('|')},"tempo":50-140,"root":0-11,"scale":${SCALE_KEYS.join('|')},"voice":${(seed ? voiceHand(seed) : VOICE_KEYS).join('|')},"theme":TUNE,"bossTheme":TUNE},
 "acts":[exactly ${length} of {"name":"place name","beat":"one sentence: what happens here and how it raises the stakes","kind":one of the LAYOUTS below}],
 "kit":{"weapon":{"name","desc","look","element","reach":melee|reach|ranged},"ability":ABILITY (the hero's signature move, power<=2),"consumable":{"name","desc","look"} (a healing item in this world's terms)},
 "opening":"3-4 sentences of second-person narration that drop the player into the first region, ending on a hook"}
 
-LAYOUTS (pick the one that fits each place; use a different one for every region): ${KINDS}
-VOICES (what the score is played on): ${VOICE_KEYS.map((k) => `${k} (${VOICE_GLOSS[k]})`).join('; ')}
+LAYOUTS on offer for this telling (pick the one that fits each place; use a different one for every region): ${(seed ? layoutHand(seed, length) : MAP_KINDS).map((k) => `${k} (${MAP_GLOSS[k]})`).join('; ')}
+VOICES on offer for this telling (what the score is played on): ${(seed ? voiceHand(seed) : VOICE_KEYS).map((k) => `${k} (${VOICE_GLOSS[k]})`).join('; ')}
 TUNE = a melody you compose, written in bars separated by "|". Each bar is space-separated step/length tokens whose lengths add up to exactly 16, e.g. "1/4 3/2 5/2 6/4 5/4 | 8/8 r/4 5/4". step counts the notes of YOUR chosen scale upward from 1 = the tonic (in a 7-note scale 8 is the tonic an octave up; stay within 1-12); r is a rest. length is in 16th notes (2 = an eighth, 4 = a beat, 8 = a half note, 16 = the whole bar). "theme" is this world's main tune: exactly 4 bars, with a rhythm someone could hum, one clear high point, and a last note that is 1, 3 or 5. "bossTheme" is the nemesis's tune: exactly 2 bars, pitched low (mostly 1-5), short notes, insistent, and not the main tune again. Write tunes that suit the tone; do not reuse the example.`;
 }
 
-export function regionPrompt({ bible, tier, length, act, ledger, hero, chosen, diffLabel, form }) {
+export function regionPrompt({ bible, tier, length, act, ledger, hero, chosen, diffLabel, form, seed }) {
+  const laws = seed ? lawHand(seed, tier) : Object.keys(LAW_TEXT);
   const final = tier === length;
   return `You are the director of a turn-based tile RPG. Write region ${tier} of ${length}${final ? ' (THE FINALE)' : ''}.
 
@@ -71,7 +88,7 @@ DESIGN NOTES
 - Enemies must differ in role and want different answers from the player; give each a weakness the player can discover and exploit. Abilities should combine with each other and with the terrain (e.g. one enemy makes clouds, another makes fire).
 - NPCs are people with a want, not quest dispensers. "knows" must be TRUE, USEFUL facts about this region (an enemy's weakness by name, where the danger is, what the twist is hiding). They share them only if the player earns it in conversation.
 - The decision is a real dilemma tied to the goal and the factions, made after the objective is complete. Each option costs something, gives a DIFFERENT reward kind, and sends the story somewhere different.
-- The law is the one standing rule of this place. Pick the kind that fits the setting and that your enemies make interesting (pushers with gale or tide, ambushers with dark or thicket), name it in this world's terms, and prefer a real law over none. Do not repeat the law of an earlier region if you can help it.
+- The law is the one standing rule of this place, and it is given below. Explain it in this world's terms, name it as people here would, and design enemies that make it interesting (pushers with gale or tide, ambushers with dark or thicket).
 - Landmarks are the scenery that makes this place unmistakable (wrecks, statues, fungal towers, pylons). They are solid; "growth" ones burn away, "volatile" ones burst when fire reaches them.
 ${final ? `- FINALE: the boss is ${bible.nemesis.name}. Objective kind must be "slay". Omit "decision".` : ''}
 
@@ -81,7 +98,7 @@ Return ONLY one JSON object. It must parse: every word value in double quotes ("
 "mats":{"floor":stone|dirt|sand|wood|metal|snow|flesh|crystal|tile|moss,"wall":rock|brick|trees|metal|crystal|bone|hedge|ice|coral},
 "colors":{"floor":"#hex","wall":"#hex (darker than floor)","liquid":"#hex","plant":"#hex","hazard":"#hex (must read as danger)","light":"#hex ambient tint"},
 "liquidName":"what the liquid is here","hazardName":"what the hazard tiles are here",
-"law":{"kind":one of LAWS,"name":"what people here call it, <=4 words","text":"one sentence the player reads on arrival"},
+"law":{"kind":"${laws.length === 1 ? laws[0] : 'one of LAWS'}","name":"what people here call it, <=4 words","text":"one sentence the player reads on arrival"},
 "landmarks":[2-3 of {"name","look":"<=8 words, for the pixel artist","nature":stone|growth|volatile}],
 "music":{"mood":${MOOD_KEYS.join('|')} (how the world's own tune is played here),"intensity":0.0-1.0},
 "enemies":[3-4 of ENEMY],
@@ -96,7 +113,7 @@ Return ONLY one JSON object. It must parse: every word value in double quotes ("
 
 ENEMY = ${ENEMY}
 ITEM = ${ITEM}
-LAWS = ${LAW_NOTES}`;
+${laws.length === 1 ? `THE LAW OF THIS REGION = ${laws[0]}: ${LAW_TEXT[laws[0]]}` : `LAWS = ${laws.map((k) => `${k} (${LAW_TEXT[k]})`).join(' | ')} | none`}`;
 }
 
 export function spritePrompt({ palette, tone, wanted }) {

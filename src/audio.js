@@ -135,7 +135,7 @@ export const fitChordsFor = (text, scaleLen = 7, unit = 16) => { const th = pars
 
 // -------------------------------------------------------------------- state
 const LOOKAHEAD = 0.3, TICK_MS = 100, MAX_SFX = 8;
-let ctx = null, master, musicBus, sfxBus, reverbIn, noiseBuf;
+let ctx = null, master, musicBus, sfxBus, reverbIn, noiseBuf, outNode;
 let live = [];                 // end times of sounding sfx (polyphony limit)
 let track = null, wanted = null, timer = null;
 const vol = { master: 0.8, music: 0.25, sfx: 0.7 };
@@ -157,6 +157,7 @@ function build() {
   const comp = c.createDynamicsCompressor(); // safety limiter so stacked sfx never clip
   master = gain(muted ? 0 : vol.master); musicBus = gain(vol.music); sfxBus = gain(vol.sfx);
   musicBus.connect(master); sfxBus.connect(master); master.connect(comp); comp.connect(c.destination);
+  outNode = comp;
   // "Reverb": two damped feedback delays with unrelated times, enough to suggest a room.
   reverbIn = gain(1);
   const wet = gain(0.5); wet.connect(master);
@@ -516,6 +517,8 @@ export const audio = {
       applyVolume();
     } catch { /* ignore */ }
   },
+  /** A MediaStream of everything the game plays (for recording). Call after init(). */
+  tap() { try { const d = ctx.createMediaStreamDestination(); outNode.connect(d); return d.stream; } catch { return null; } },
   get muted() { return muted; },
   set muted(v) { muted = !!v; try { applyVolume(); } catch { /* ignore */ } },
 };

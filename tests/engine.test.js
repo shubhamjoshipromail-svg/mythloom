@@ -93,12 +93,20 @@ test('JSON from small models is repaired: bare words, trailing commas', async ()
   assert.throws(() => extractJson('{"a": }'));
 });
 
-test('each run seed gives the world prompt its own undercurrents', async () => {
-  const { sparks, biblePrompt } = await import('../src/director/prompts.js');
-  assert.deepEqual(sparks('abc'), sparks('abc'));
-  assert.equal(new Set(sparks('abc')).size, 3);
-  const seen = new Set(); for (let i = 0; i < 200; i++) seen.add(sparks('run' + i).join());
-  assert.ok(seen.size > 190, `only ${seen.size} distinct triples in 200 seeds`);
-  assert.match(biblePrompt({ theme: 't', goal: 'g', length: 3, diffLabel: 'Adventure', seed: 'abc' }), /UNDERCURRENTS/);
-  assert.doesNotMatch(biblePrompt({ theme: 't', goal: 'g', length: 3, diffLabel: 'Adventure' }), /UNDERCURRENTS/);
+test('each run is dealt its own undercurrents, instruments, layouts and laws', async () => {
+  const P = await import('../src/director/prompts.js');
+  const { VOICE_KEYS, MAP_KINDS, LAW_KEYS } = await import('../src/engine/constants.js');
+  assert.deepEqual(P.sparks('abc'), P.sparks('abc'));
+  assert.equal(new Set(P.sparks('abc')).size, 3);
+  const count = (f) => { const c = {}; for (let i = 0; i < 600; i++) for (const k of f('run' + i)) c[k] = (c[k] || 0) + 1; return c; };
+  const even = (c, keys, name) => { for (const k of keys) assert.ok(c[k] > 0.6 * (Object.values(c).reduce((a, b) => a + b, 0) / keys.length), `${name}: ${k} is dealt too rarely (${c[k]})`); };
+  even(count((s) => P.voiceHand(s)), VOICE_KEYS, 'voice');
+  even(count((s) => P.layoutHand(s, 3)), MAP_KINDS, 'layout');
+  even(count((s) => P.lawHand(s, 1)), LAW_KEYS.filter((k) => k !== 'none'), 'law');
+  for (let i = 0; i < 50; i++) { const all = [1, 2, 3].flatMap((t) => P.lawHand('r' + i, t)); assert.equal(new Set(all).size, 3, 'the three regions of a run get three different laws'); }
+  assert.match(P.regionPrompt({ bible: { title: 'T', premise: 'p', tone: 't', hero: { name: 'H' }, nemesis: { name: 'N', nature: 'n' }, factions: [] }, tier: 2, length: 3, act: { name: 'A', kind: 'caves' }, ledger: [], hero: { level: 1, weapon: 'w', abilities: [] }, diffLabel: 'Adventure', form: 'fresh', seed: 'abc' }), new RegExp(`THE LAW OF THIS REGION = ${P.lawHand('abc', 2)[0]}`));
+  const w = P.biblePrompt({ theme: 't', goal: 'g', length: 3, diffLabel: 'Adventure', seed: 'abc' });
+  assert.match(w, /UNDERCURRENTS/); assert.equal(VOICE_KEYS.filter((v) => w.includes(`${v} (`)).length, 3); const line = w.split('\n').find((l) => l.startsWith('LAYOUTS')); assert.equal(MAP_KINDS.filter((v) => new RegExp(`(: |; )${v} \\(`).test(line)).length, 5);
+  const plain = P.biblePrompt({ theme: 't', goal: 'g', length: 3, diffLabel: 'Adventure' });
+  assert.doesNotMatch(plain, /UNDERCURRENTS/); assert.equal(VOICE_KEYS.filter((v) => plain.includes(`${v} (`)).length, VOICE_KEYS.length);
 });

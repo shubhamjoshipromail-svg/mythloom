@@ -64,7 +64,7 @@ export class Director {
     const ctx = { tier, final, kind: act.kind, nemesisName: run.bible.nemesis.name, actName: act.name };
     const form = run.lastPerf ? (run.lastPerf.deaths ? 'struggling (fell last region)' : run.lastPerf.minHpFrac > 0.55 ? 'cruising, wants a sharper challenge' : 'holding on') : 'fresh';
     try {
-      const raw = await this.askJson('region', P.regionPrompt({ bible: run.bible, tier, length: run.length, act, ledger: run.ledger, hero: run.heroSummary, chosen, diffLabel: DIFFICULTIES[run.diffKey].label, form }), { tier: 'default' });
+      const raw = await this.askJson('region', P.regionPrompt({ bible: run.bible, tier, length: run.length, act, ledger: run.ledger, hero: run.heroSummary, chosen, diffLabel: DIFFICULTIES[run.diffKey].label, form, seed: run.seed }), { tier: 'default' });
       return { pack: normRegion(raw, ctx), source: 'claude' };
     } catch (e) { return { pack: normRegion(fallbackRegion(ctx, new RNG(run.seed + ':pack' + tier)), ctx), source: 'fallback', error: String(e?.message || e) }; }
   }
