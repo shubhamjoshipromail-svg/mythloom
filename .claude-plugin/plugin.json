@@ -10,5 +10,8 @@
     "roguelike"
   ],
   "repository": "https://github.com/shubhamjoshipromail-svg/mythloom",
-  "homepage": "https://github.com/shubhamjoshipromail-svg/mythloom"
+  "homepage": "https://github.com/shubhamjoshipromail-svg/mythloom",
+  "author": {
+    "name": "Mythloom contributors"
+  }
 }
