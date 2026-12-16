@@ -10,6 +10,8 @@ It runs on your own Claude plan. There is no API key, no account with us, and no
 > "a night market run by moths on the back of a sleeping giant" + "buy back the name I sold"
 > became *The Name Under the Lanterns*: three regions, a dark-law bazaar, a boss with its own tune.
 
+![Mythloom: two worlds Claude made from one line each, with their maps and monsters](docs/cover.svg)
+
 ## Play
 
 **In the browser, nothing to install:** a Claude artifact version exists (each player's own
